@@ -11,7 +11,7 @@ from space_cloud.jobs import monitoring as monitoring_jobs
 from space_cloud.jobs.lifecycle import enqueue_delete_site, enqueue_resume_site, enqueue_suspend_site
 from space_cloud.jobs.provision import enqueue_create_site
 from space.services import audit, rate_limit
-from space_cloud.services import bench_client, server_pool
+from space_cloud.services import bench_client, server_pool, site_apps
 from space_cloud.utils.site_naming import archive_stale_site, build_domain, validate_slug
 
 
@@ -239,6 +239,35 @@ def delete_site(name: str):
 	doc = frappe.get_doc("Space Site", name)
 	_ensure_site_access(doc, write=True)
 	return ok(enqueue_delete_site(name))
+
+
+def _owned_site(name: str):
+	doc = frappe.get_doc("Space Site", name)
+	_ensure_site_access(doc, write=True)
+	return doc
+
+
+@frappe.whitelist()
+def install_app(name: str, app_package: str):
+	"""Queues the install; follow it with get_job."""
+	return ok(site_apps.install(_owned_site(name), app_package))
+
+
+@frappe.whitelist()
+def uninstall_app(name: str, app_package: str):
+	return ok(site_apps.uninstall(_owned_site(name), app_package))
+
+
+@frappe.whitelist()
+def update_site(name: str):
+	return ok(site_apps.update(_owned_site(name)))
+
+
+@frappe.whitelist()
+def clear_site_cache(name: str):
+	doc = _owned_site(name)
+	bench_client.clear_cache(doc.server, doc.domain)
+	return ok({"site": doc.name})
 
 
 @frappe.whitelist()
