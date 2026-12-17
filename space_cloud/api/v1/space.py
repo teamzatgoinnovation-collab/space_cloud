@@ -65,7 +65,7 @@ def list_catalog():
 	try:
 		server = bench_client.get_server()
 		for pkg in bench_client.list_bench_apps(server.name):
-			if pkg == "zatgo_space":
+			if pkg == "zatgo_space" or pkg in site_apps.RETIRED_APPS:
 				continue
 			apps.append(
 				{

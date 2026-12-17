@@ -15,6 +15,8 @@ from space_cloud.services import bench_client
 
 # Platform apps are never offered on a customer's site; the framework can't be removed.
 PLATFORM_APPS = frozenset({"frappe", "space", "space_cloud", "zatgo_space", "zatgo_hub"})
+# Merged into zatgo_core: still on the bench, but never newly installed (removing one stays allowed).
+RETIRED_APPS = frozenset({"chat_ai", "tracker", "saas_theme", "vansalex_web", "modifyme", "language_switcher"})
 
 
 def _check_site(site) -> None:
@@ -30,7 +32,7 @@ def _check_site(site) -> None:
 def install(site, app_package: str) -> dict:
 	pkg = (app_package or "").strip()
 	_check_site(site)
-	if pkg in PLATFORM_APPS or pkg not in bench_client.list_bench_apps(site.server):
+	if pkg in PLATFORM_APPS | RETIRED_APPS or pkg not in bench_client.list_bench_apps(site.server):
 		frappe.throw(_("That app cannot be installed."))
 	if pkg in bench_client.list_apps_on_site(site.server, site.domain):
 		frappe.throw(_("That app is already installed."))

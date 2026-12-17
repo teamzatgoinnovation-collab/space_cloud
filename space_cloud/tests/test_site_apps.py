@@ -58,6 +58,16 @@ class TestSiteApps(unittest.TestCase):
 				site_apps.install(_site(), pkg)
 		self.enqueue_install.assert_not_called()
 
+	def test_retired_apps_cannot_be_installed_but_can_still_be_removed(self):
+		for pkg in ("chat_ai", "tracker", "saas_theme", "vansalex_web", "modifyme", "language_switcher"):
+			with self.subTest(pkg=pkg), \
+					mock.patch.object(site_apps.bench_client, "list_bench_apps", return_value=[pkg]):
+				with self.assertRaises(_Refused):
+					site_apps.install(_site(), pkg)
+				with mock.patch.object(site_apps.bench_client, "list_apps_on_site", return_value=["frappe", pkg]):
+					site_apps.uninstall(_site(), pkg)
+		self.enqueue_install.assert_not_called()
+
 	def test_install_refuses_an_inactive_site(self):
 		with self.assertRaises(_Refused):
 			site_apps.install(_site("Suspended"), "zatca_erpgulf")
